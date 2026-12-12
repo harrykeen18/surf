@@ -1,0 +1,10 @@
+[tool]
+id = "com.harrykeen.surf"
+label = "Surf"
+versionCode = 1
+versionName = "0.1.0"
+# Add only permissions from the SDK allowlist (see references/sandbox-rules.md).
+permissions = []
+# Emulator by default; switch to com.lightos when running on an LP3.
+serverPackage = "com.thelightphone.sdk.emulator"
+# serverPackage = "com.lightos"
