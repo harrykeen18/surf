@@ -3,8 +3,8 @@ id = "com.harrykeen.surf"
 label = "Surf"
 versionCode = 1
 versionName = "0.1.0"
-# Add only permissions from the SDK allowlist (see references/sandbox-rules.md).
-permissions = []
-# Emulator by default; switch to com.lightos when running on an LP3.
-serverPackage = "com.thelightphone.sdk.emulator"
-# serverPackage = "com.lightos"
+# One HTTPS GET of a static forecast file (GitHub Pages); nothing is sent about you.
+permissions = ["android.permission.INTERNET"]
+# Emulator: com.thelightphone.sdk.emulator (also pass -DlightSdk.allowAltServerPackage=true)
+# serverPackage = "com.thelightphone.sdk.emulator"
+serverPackage = "com.lightos"
