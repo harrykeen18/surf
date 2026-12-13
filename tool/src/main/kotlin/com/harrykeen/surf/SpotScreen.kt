@@ -58,7 +58,7 @@ class SpotScreen(
                 LightTopBar(
                     leftButton = LightBarButton.LightIcon(LightIcons.BACK, onClick = { goBack() }, contentDescription = "Back"),
                     center = LightTopBarCenter.Text(spot.name),
-                    modifier = Modifier.padding(bottom = 0.25f.gridUnitsAsDp()),
+                    modifier = topBarPadding(),
                 )
                 LightScrollView(modifier = Modifier.weight(1f).fillMaxWidth()) {
                     val pad = Modifier.padding(horizontal = u)
@@ -120,10 +120,11 @@ class SpotScreen(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 LightText(SurfFormat.dayLabel(day, index), LightTextVariant.Fine, lighten = low, maxLines = 1,
-                    modifier = Modifier.width(u * 4.5f))
+                    modifier = Modifier.width(u * 4.6f))
+                // wide enough for "20–25+ ft?" with a clear gap before the meter
                 LightText(SurfFormat.band(day) + SurfFormat.unsure(day), LightTextVariant.Fine, lighten = low, maxLines = 1,
-                    modifier = Modifier.width(u * 5f))
-                Box(Modifier.width(u * 4f)) { RatingMeter(day.r, cell = 6.dp, gap = 2.dp, faint = low) }
+                    modifier = Modifier.width(u * 5.9f))
+                Box(Modifier.width(u * 3.75f)) { RatingMeter(day.r, cell = 6.dp, gap = 2.dp, faint = low) }
                 LightText(SurfFormat.ratingWord(ratings, day.r), LightTextVariant.Detail, lighten = true, maxLines = 1,
                     modifier = Modifier.weight(1f))
                 Skyline(day.sessionRatings(), height = 16.dp, bar = 5.dp, gap = 2.dp, faint = low)

@@ -69,7 +69,7 @@ class DayScreen(
                 LightTopBar(
                     leftButton = LightBarButton.LightIcon(LightIcons.BACK, onClick = { goBack() }, contentDescription = "Back"),
                     center = LightTopBarCenter.Text(SurfFormat.dayLabel(day, index).let { if (index < 2) "$it · ${day.dow}" else SurfFormat.longDate(day) }),
-                    modifier = Modifier.padding(bottom = 0.25f.gridUnitsAsDp()),
+                    modifier = topBarPadding(),
                 )
                 LightScrollView(modifier = Modifier.weight(1f).fillMaxWidth()) {
                     Column(Modifier.padding(horizontal = 1f.gridUnitsAsDp())) {

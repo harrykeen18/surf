@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
@@ -26,6 +27,7 @@ import androidx.compose.ui.unit.dp
 import com.thelightphone.sdk.ui.LightText
 import com.thelightphone.sdk.ui.LightTextVariant
 import com.thelightphone.sdk.ui.LightThemeTokens
+import com.thelightphone.sdk.ui.gridUnitsAsDp
 import java.time.Instant
 import java.time.ZoneId
 import kotlin.math.max
@@ -243,3 +245,7 @@ internal fun sessionSpans(days: List<FeedDay>, zone: ZoneId): List<SessionSpan> 
 @Composable
 fun Modifier.bestOutline(show: Boolean): Modifier =
     if (!show) this else this.border(BorderStroke(1.2.dp, LightThemeTokens.colors.content))
+
+/** A little air above and below the top bar, the same on every screen. */
+@Composable
+fun topBarPadding(): Modifier = Modifier.padding(top = 0.25f.gridUnitsAsDp(), bottom = 0.5f.gridUnitsAsDp())

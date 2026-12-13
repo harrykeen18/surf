@@ -64,7 +64,7 @@ class SpotPickerScreen(
                 LightTopBar(
                     leftButton = LightBarButton.LightIcon(LightIcons.BACK, onClick = { goBack(result()) }, contentDescription = "Save and go back"),
                     center = LightTopBarCenter.Text("Spots"),
-                    modifier = Modifier.padding(bottom = 0.25f.gridUnitsAsDp()),
+                    modifier = topBarPadding(),
                 )
                 LightScrollView(modifier = Modifier.weight(1f).fillMaxWidth()) {
                     // the forecast updates itself when opened and over an hour old; this is the manual nudge

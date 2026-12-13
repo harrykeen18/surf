@@ -35,6 +35,7 @@ import com.thelightphone.sdk.InitialScreen
 import com.thelightphone.sdk.LightScreen
 import com.thelightphone.sdk.SealedLightActivity
 import com.thelightphone.sdk.ui.LightBarButton
+import com.thelightphone.sdk.ui.LightIcons
 import com.thelightphone.sdk.ui.LightBottomBar
 import com.thelightphone.sdk.ui.LightScrollView
 import com.thelightphone.sdk.ui.LightText
@@ -77,7 +78,8 @@ class SurfHomeScreen(sealedActivity: SealedLightActivity) :
             ) {
                 LightTopBar(
                     center = LightTopBarCenter.Text("Surf"),
-                    rightButton = LightBarButton.Text("SPOTS", onClick = { openPicker() }),
+                    rightButton = LightBarButton.LightIcon(LightIcons.ELLIPSES, onClick = { openPicker() }, contentDescription = "Spots and settings"),
+                    modifier = topBarPadding(),
                 )
                 val feed = ui.feed
                 val now = Instant.now()
@@ -92,7 +94,7 @@ class SurfHomeScreen(sealedActivity: SealedLightActivity) :
                             if (ui.loading) "Getting the forecast…"
                             else (ui.error ?: "No forecast yet") + "\n\nNeeds a connection the first time.",
                         )
-                        spots.isEmpty() -> Message("No spots chosen. Tap SPOTS to pick some.")
+                        spots.isEmpty() -> Message("No spots chosen. Tap ••• to pick some.")
                         else -> Board(
                             spots, feed, ui, now, page,
                             onPage = { by -> page = (page + by).coerceIn(0, lastPage) },
