@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
@@ -75,11 +76,12 @@ class DayScreen(
                         DayContent(day)
                     }
                 }
+                // name the day each button goes to: "‹ MON 14" / "WED 16 ›"
                 LightBottomBar(
                     items = listOf(
-                        LightBarButton.Text("PREV", enabled = index > 0, onClick = { move(-1) }),
+                        days.getOrNull(index - 1)?.let { LightBarButton.Text("‹ " + shortDay(it), onClick = { move(-1) }) },
                         null,
-                        LightBarButton.Text("NEXT", enabled = index < days.lastIndex, onClick = { move(1) }),
+                        days.getOrNull(index + 1)?.let { LightBarButton.Text(shortDay(it) + " ›", onClick = { move(1) }) },
                     ),
                 )
             }
@@ -90,31 +92,54 @@ class DayScreen(
     private fun DayContent(day: FeedDay) {
         val word = SurfFormat.ratingWord(ratings, day.r)
         LightText(spot.name, LightTextVariant.Detail, lighten = true, maxLines = 1)
-        LightText(SurfFormat.band(day) + SurfFormat.unsure(day), LightTextVariant.Title, maxLines = 1)
+        val low = day.conf == "low"
+        LightText(SurfFormat.band(day) + SurfFormat.unsure(day), LightTextVariant.Title, lighten = low, maxLines = 1)
         Row(verticalAlignment = Alignment.CenterVertically) {
-            RatingMeter(day.r, cell = 9.dp, gap = 4.dp)
-            Spacer(Modifier.width(10.dp))
-            LightText(word, LightTextVariant.Heading, maxLines = 1)
+            RatingMeter(day.r, cell = 11.dp, gap = 4.dp, faint = low)
+            Spacer(Modifier.width(12.dp))
+            LightText(word, LightTextVariant.Subtitle, lighten = low, maxLines = 1)
+        }
+        SurfFormat.goLine(day)?.let {
+            Spacer(Modifier.height(0.3f.gridUnitsAsDp()))
+            LightText(it, LightTextVariant.Copy, maxLines = 1)
         }
         Spacer(Modifier.height(0.3f.gridUnitsAsDp()))
-        LightText(SurfFormat.confidenceLine(day.conf), LightTextVariant.Detail, lighten = true)
-        day.ens?.let { LightText(SurfFormat.oddsLine(it), LightTextVariant.Detail) }
+        LightText(SurfFormat.confidenceLine(day.conf), LightTextVariant.Fine, lighten = true)
+        day.ens?.let { LightText(SurfFormat.oddsLine(it), LightTextVariant.Fine) }
 
-        Section("Sessions")
+        Spacer(Modifier.height(0.6f.gridUnitsAsDp()))
+        LightText("Sessions", LightTextVariant.Heading)
+        Spacer(Modifier.height(4.dp))
+        val bestSession = if (SurfFormat.goLine(day) != null) SurfFormat.bestSession(day) else null
+        val u = 1f.gridUnitsAsDp()
         for (s in day.s) {
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 3.dp)) {
-                LightText(s.n, LightTextVariant.Copy, maxLines = 1, modifier = Modifier.width(3.6f.gridUnitsAsDp()))
-                RatingMeter(s.r, cell = 6.dp, gap = 2.dp)
-                Spacer(Modifier.width(8.dp))
-                LightText(SurfFormat.ratingWord(ratings, s.r), LightTextVariant.Fine, maxLines = 1, modifier = Modifier.weight(1f))
-                DirectionArrow(s.deg)
-                Spacer(Modifier.width(5.dp))
-                LightText(SurfFormat.windLine(s), LightTextVariant.Fine, maxLines = 1)
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = u * 2.6f)
+                    .bestOutline(s === bestSession)
+                    .padding(horizontal = u * 0.3f, vertical = u * 0.2f),
+            ) {
+                LightText(s.n, LightTextVariant.Copy, maxLines = 1, modifier = Modifier.width(u * 3.6f))
+                Column(Modifier.weight(1f)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        RatingMeter(s.r, cell = 6.dp, gap = 2.dp)
+                        Spacer(Modifier.width(8.dp))
+                        LightText(SurfFormat.shortRatingWord(ratings, s.r), LightTextVariant.Copy, maxLines = 1)
+                    }
+                    LightText(SurfFormat.band(s.surf), LightTextVariant.Fine, lighten = true, maxLines = 1)
+                }
+                Column(horizontalAlignment = Alignment.End) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        DirectionArrow(s.deg)
+                        Spacer(Modifier.width(5.dp))
+                        LightText(SurfFormat.windLine(s), LightTextVariant.Copy, maxLines = 1)
+                    }
+                    // content colour: offshore vs onshore decides the session
+                    LightText(s.wind, LightTextVariant.Fine, maxLines = 1)
+                }
             }
-            LightText(
-                "${SurfFormat.band(s.surf)} · ${s.wind}", LightTextVariant.Detail, lighten = true, maxLines = 1,
-                modifier = Modifier.padding(start = 3.6f.gridUnitsAsDp()),
-            )
         }
 
         day.swell?.let { sw ->
@@ -150,3 +175,6 @@ class DayScreen(
 }
 
 private const val SWIPE_PX = 80f
+
+/** "MON 14", for the bottom-bar buttons. */
+private fun shortDay(day: FeedDay): String = "${day.dow.uppercase()} ${day.date.takeLast(2).trimStart('0')}"

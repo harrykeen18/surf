@@ -1,6 +1,7 @@
 package com.harrykeen.surf
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -34,7 +35,7 @@ import java.time.Instant
 private val COMPASS = listOf("N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE", "S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW")
 internal fun compass(deg: Int): String = COMPASS[((deg % 360 + 360) % 360 * 16 + 180) / 360 % 16]
 
-/** One spot: the next three days as a curve, then a line per day. */
+/** One spot: the best day, the next three days as a curve, then a row per day. */
 class SpotScreen(
     sealedActivity: SealedLightActivity,
     private val spot: FeedSpot,
@@ -45,6 +46,8 @@ class SpotScreen(
     override fun Content() {
         val themeColors by LightThemeController.colors.collectAsState()
         val days = SurfFormat.upcoming(spot, Instant.now())
+        val best = SurfFormat.bestDay(days)
+        val u = 1f.gridUnitsAsDp()
 
         LightTheme(colors = themeColors) {
             Column(
@@ -58,53 +61,72 @@ class SpotScreen(
                     modifier = Modifier.padding(bottom = 0.25f.gridUnitsAsDp()),
                 )
                 LightScrollView(modifier = Modifier.weight(1f).fillMaxWidth()) {
-                    val pad = Modifier.padding(horizontal = 1f.gridUnitsAsDp())
+                    val pad = Modifier.padding(horizontal = u)
                     LightText(
                         "${spot.region} · ${spot.kind} · faces ${compass(spot.facing)}",
                         LightTextVariant.Detail, lighten = true, maxLines = 1, modifier = pad,
                     )
-                    Spacer(Modifier.height(0.4f.gridUnitsAsDp()))
-                    SurfCurve(spot, modifier = pad.fillMaxWidth().height(150.dp))
-                    Spacer(Modifier.height(0.6f.gridUnitsAsDp()))
                     if (days.isEmpty()) {
                         LightText("This forecast has run out. Update it from the home screen.", LightTextVariant.Copy, modifier = pad)
+                        return@LightScrollView
                     }
-                    days.forEachIndexed { i, day ->
-                        DayRow(day, i) {
-                            navigateTo(screenFactory = { DayScreen(it, spot, ratings, days, i) })
+                    best?.let { b ->
+                        val i = days.indexOf(b)
+                        Row(
+                            Modifier
+                                .fillMaxWidth()
+                                .height(u * 1.6f)
+                                .lightClickable { openDay(days, i) }
+                                .padding(horizontal = u),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            LightText("Best", LightTextVariant.Fine, lighten = true, maxLines = 1)
+                            Spacer(Modifier.width(u * 0.4f))
+                            LightText("${SurfFormat.dayLabel(b, i)} · ${SurfFormat.band(b)}${SurfFormat.unsure(b)}", LightTextVariant.Fine, maxLines = 1)
+                            Spacer(Modifier.width(u * 0.4f))
+                            RatingMeter(b.r, cell = 6.dp, gap = 2.dp)
+                            Spacer(Modifier.width(u * 0.3f))
+                            LightText(SurfFormat.shortRatingWord(ratings, b.r), LightTextVariant.Fine, maxLines = 1)
                         }
                     }
+                    SurfCurve(spot, days = days, modifier = pad.fillMaxWidth().height(u * 7.5f))
+                    Spacer(Modifier.height(u * 0.4f))
+                    days.forEachIndexed { i, day -> DayRow(day, i, isBest = day === best) { openDay(days, i) } }
                     if (spot.notes.isNotBlank()) {
-                        Spacer(Modifier.height(0.6f.gridUnitsAsDp()))
+                        Spacer(Modifier.height(u * 0.6f))
                         LightText(spot.notes, LightTextVariant.Detail, lighten = true, modifier = pad)
-                        Spacer(Modifier.height(0.6f.gridUnitsAsDp()))
+                        Spacer(Modifier.height(u * 0.6f))
                     }
                 }
             }
         }
     }
 
+    private fun openDay(days: List<FeedDay>, index: Int) {
+        navigateTo(screenFactory = { DayScreen(it, spot, ratings, days, index) })
+    }
+
     @Composable
-    private fun DayRow(day: FeedDay, index: Int, onClick: () -> Unit) {
-        val faint = day.conf == "low"
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .lightClickable(onClick = onClick)
-                .padding(horizontal = 1f.gridUnitsAsDp(), vertical = 0.45f.gridUnitsAsDp()),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            LightText(SurfFormat.dayLabel(day, index), LightTextVariant.Copy, lighten = faint, maxLines = 1,
-                modifier = Modifier.width(5.2f.gridUnitsAsDp()))
-            LightText(SurfFormat.band(day) + SurfFormat.unsure(day), LightTextVariant.Copy, lighten = faint, maxLines = 1,
-                modifier = Modifier.width(5.2f.gridUnitsAsDp()))
-            Skyline(day.sessionRatings(), faint = faint)
-            Spacer(Modifier.width(10.dp))
-            Column(Modifier.weight(1f)) {
-                LightText(SurfFormat.ratingWord(ratings, day.r), LightTextVariant.Fine, lighten = faint, maxLines = 1)
-                day.ens?.let {
-                    LightText("${(it.fair * 100).toInt()}% fair+", LightTextVariant.Detail, lighten = true, maxLines = 1)
-                }
+    private fun DayRow(day: FeedDay, index: Int, isBest: Boolean, onClick: () -> Unit) {
+        val u = 1f.gridUnitsAsDp()
+        val low = day.conf == "low"
+        Box(Modifier.padding(start = u * 0.7f, end = u * 0.3f).height(u * 2).fillMaxWidth()) {
+            Row(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .bestOutline(isBest)
+                    .lightClickable(onClick = onClick)
+                    .padding(horizontal = u * 0.3f),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                LightText(SurfFormat.dayLabel(day, index), LightTextVariant.Fine, lighten = low, maxLines = 1,
+                    modifier = Modifier.width(u * 4.5f))
+                LightText(SurfFormat.band(day) + SurfFormat.unsure(day), LightTextVariant.Fine, lighten = low, maxLines = 1,
+                    modifier = Modifier.width(u * 5f))
+                Box(Modifier.width(u * 4f)) { RatingMeter(day.r, cell = 6.dp, gap = 2.dp, faint = low) }
+                LightText(SurfFormat.ratingWord(ratings, day.r), LightTextVariant.Detail, lighten = true, maxLines = 1,
+                    modifier = Modifier.weight(1f))
+                Skyline(day.sessionRatings(), height = 16.dp, bar = 5.dp, gap = 2.dp, faint = low)
             }
         }
     }

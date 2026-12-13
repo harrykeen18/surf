@@ -38,11 +38,53 @@ object SurfFormat {
     }
 
     /**
-     * The best day in the next [withinDays] (from today): highest rating, ties to
-     * the earlier day. Null when there's nothing at least "fair".
+     * The spot's best day, the one that gets the outline everywhere: highest
+     * rating among days that are not low confidence, ties to the earlier day.
+     * Null only when every day is low confidence.
      */
-    fun bestDay(days: List<FeedDay>, withinDays: Int = 7): FeedDay? =
-        days.take(withinDays).filter { it.r >= FAIR }.maxWithOrNull(compareBy<FeedDay> { it.r }.thenByDescending { days.indexOf(it) })
+    fun bestDay(days: List<FeedDay>): FeedDay? {
+        var best: FeedDay? = null
+        for (d in days) if (d.conf != "low" && (best == null || d.r > best.r)) best = d
+        return best
+    }
+
+    /** Rating words short enough for a 4-unit board cell. */
+    fun shortRatingWord(ratings: List<String>, r: Int): String = when (val w = ratingWord(ratings, r)) {
+        "poor to fair" -> "poor–fair"
+        "fair to good" -> "fair–good"
+        else -> w
+    }
+
+    /** Board size: band without " ft" (the corner says ft), with "+" and "?". */
+    fun boardBand(day: FeedDay): String = day.surf.replace("-", "–") + (if (day.plus) "+" else "") + unsure(day)
+
+    /** Board header, line 2: "Mon 14" for today, then the day number. */
+    fun headerDate(day: FeedDay, index: Int): String =
+        if (index == 0) "${day.dow} ${day.date.takeLast(2).trimStart('0')}" else day.date.takeLast(2).trimStart('0')
+
+    /** Which session a local "HH:mm" falls in: AM before 10:00, Noon 10-14, PM after. */
+    fun sessionOf(time: String): String? {
+        val h = time.substringBefore(':').toIntOrNull() ?: return null
+        return when { h < 10 -> "AM"; h < 14 -> "Noon"; else -> "PM" }
+    }
+
+    /** The day's best session: highest rated; ties to the one containing [FeedDay.best]. */
+    fun bestSession(day: FeedDay): Session? {
+        val top = day.s.maxOfOrNull { it.r } ?: return null
+        val tied = day.s.filter { it.r == top }
+        return tied.firstOrNull { it.n == sessionOf(day.best) } ?: tied.first()
+    }
+
+    /**
+     * "Go PM, best around 17:00". Null when every session is poor or worse.
+     * The time is left out if the best hour isn't inside the chosen session.
+     */
+    fun goLine(day: FeedDay): String? {
+        val s = bestSession(day) ?: return null
+        if (s.r <= 1) return null
+        val name = when (s.n) { "Noon" -> "midday"; else -> s.n }
+        return if (day.best.isNotBlank() && sessionOf(day.best) == s.n) "Go $name, best around ${day.best}" else "Go $name"
+    }
 
     fun dayLabel(day: FeedDay, index: Int): String = when (index) {
         0 -> "Today"
@@ -89,6 +131,12 @@ object SurfFormat {
         return if (sameDay) "Forecast $time today" else "Forecast " + local.format(DateTimeFormatter.ofPattern("EEE HH:mm", Locale.UK))
     }
 
+    /** Board corner: "Mon 06:00" (when the forecast was made, phone's zone). */
+    fun freshnessShort(generated: String, zone: ZoneId = ZoneId.systemDefault()): String {
+        val t = parseGenerated(generated) ?: return ""
+        return t.atZone(zone).format(DateTimeFormatter.ofPattern("EEE HH:mm", Locale.UK))
+    }
+
     /** Hours since the feed was generated. */
     fun ageHours(generated: String, now: Instant): Double? =
         parseGenerated(generated)?.let { (now.epochSecond - it.epochSecond) / 3600.0 }
@@ -97,9 +145,9 @@ object SurfFormat {
     fun todayLine(ratings: List<String>, day: FeedDay?): String =
         if (day == null) "No forecast for today" else "Today ${band(day)}${unsure(day)} · ${ratingWord(ratings, day.r)}"
 
-    /** "Best Tue 5–7 ft · good" or a quiet-week note. */
+    /** "Best Tue 5–7 ft · good" or a quiet-week note (list view). */
     fun bestLine(ratings: List<String>, days: List<FeedDay>): String {
-        val best = bestDay(days) ?: return "Nothing fair in the next week"
+        val best = bestDay(days)?.takeIf { it.r >= FAIR } ?: return "Nothing fair coming up"
         val i = days.indexOf(best)
         val label = when (i) { 0 -> "today"; 1 -> "tomorrow"; else -> best.dow }
         return "Best $label ${band(best)}${unsure(best)} · ${ratingWord(ratings, best.r)}"

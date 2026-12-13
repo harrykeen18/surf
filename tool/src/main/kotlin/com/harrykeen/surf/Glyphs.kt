@@ -1,6 +1,8 @@
 package com.harrykeen.surf
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
@@ -130,7 +132,7 @@ private val LABELS = 16.dp
  * is that hour's rating.
  */
 @Composable
-fun SurfCurve(spot: FeedSpot, modifier: Modifier = Modifier) {
+fun SurfCurve(spot: FeedSpot, modifier: Modifier = Modifier, days: List<FeedDay> = spot.days) {
     val points = spot.hourPoints()
     if (points.size < 2) return
     val content = LightThemeTokens.colors.content
@@ -180,13 +182,25 @@ fun SurfCurve(spot: FeedSpot, modifier: Modifier = Modifier) {
                 if (i == 0) path.moveTo(x(p.epochSeconds), y(p.ft)) else path.lineTo(x(p.epochSeconds), y(p.ft))
             }
             drawPath(path, content, style = Stroke(width = 2.dp.toPx(), join = StrokeJoin.Round, cap = StrokeCap.Round))
-            // rating strip: one bar per point, height = rating
-            val barW = max(1f, size.width / points.size - 2.dp.toPx())
+            // rating strip: one bar per session (AM / Noon / PM), height = rating,
+            // the same language as the board; a dashed stub for sessions that have passed
             val stripTop = bottom + STRIP_GAP.toPx()
-            for (p in points) {
-                val bh = max(1.5.dp.toPx(), stripH * (p.rating + 1) / (MAX_RATING + 1).toFloat())
-                val cx = x(p.epochSeconds).coerceIn(barW / 2, size.width - barW / 2)
-                drawRect(content, topLeft = Offset(cx - barW / 2, stripTop + stripH - bh), size = Size(barW, bh))
+            val gap = 2.dp.toPx()
+            for (span in sessionSpans(days, zone)) {
+                val a = max(span.start, t0)
+                val b = minOf(span.end, t1)
+                if (b <= a) continue
+                val left = x(a) + gap / 2
+                val w = max(1f, x(b) - x(a) - gap)
+                if (span.rating == null) {
+                    drawLine(
+                        secondary, Offset(left, stripTop + stripH - 1f), Offset(left + w, stripTop + stripH - 1f),
+                        strokeWidth = 1.5.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(4f, 4f)),
+                    )
+                } else {
+                    val bh = max(1.5.dp.toPx(), stripH * (span.rating + 1) / (MAX_RATING + 1).toFloat())
+                    drawRect(content, topLeft = Offset(left, stripTop + stripH - bh), size = Size(w, bh))
+                }
             }
         }
         // top-of-scale label and day names (text stays text)
@@ -205,3 +219,27 @@ fun SurfCurve(spot: FeedSpot, modifier: Modifier = Modifier) {
         }
     }
 }
+
+
+/** One daylight session on the time axis; rating null when it has already passed. */
+internal data class SessionSpan(val start: Long, val end: Long, val rating: Int?)
+
+/** AM = sunrise-10:00, Noon = 10:00-14:00, PM = 14:00-sunset, in the spot's zone. */
+internal fun sessionSpans(days: List<FeedDay>, zone: ZoneId): List<SessionSpan> = days.flatMap { day ->
+    val date = runCatching { java.time.LocalDate.parse(day.date) }.getOrNull() ?: return@flatMap emptyList()
+    fun at(hhmm: String) = runCatching {
+        java.time.LocalTime.parse(hhmm).atDate(date).atZone(zone).toEpochSecond()
+    }.getOrNull()
+    val rise = day.sun.getOrNull(0)?.let(::at) ?: at("07:30")!!
+    val set = day.sun.getOrNull(1)?.let(::at) ?: at("17:30")!!
+    val ten = at("10:00")!!
+    val two = at("14:00")!!
+    listOf(Triple("AM", rise, ten), Triple("Noon", ten, two), Triple("PM", two, set)).map { (n, a, b) ->
+        SessionSpan(a, b, day.s.firstOrNull { it.n == n }?.r)
+    }
+}
+
+/** The "best" outline: a thin content-coloured rectangle, drawn without changing layout. */
+@Composable
+fun Modifier.bestOutline(show: Boolean): Modifier =
+    if (!show) this else this.border(BorderStroke(1.2.dp, LightThemeTokens.colors.content))
