@@ -94,7 +94,7 @@ class DayScreen(
         Row(verticalAlignment = Alignment.CenterVertically) {
             RatingMeter(day.r, cell = 9.dp, gap = 4.dp)
             Spacer(Modifier.width(10.dp))
-            LightText(word, LightTextVariant.Subtitle, maxLines = 1)
+            LightText(word, LightTextVariant.Heading, maxLines = 1)
         }
         Spacer(Modifier.height(0.3f.gridUnitsAsDp()))
         LightText(SurfFormat.confidenceLine(day.conf), LightTextVariant.Detail, lighten = true)
@@ -106,13 +106,13 @@ class DayScreen(
                 LightText(s.n, LightTextVariant.Copy, maxLines = 1, modifier = Modifier.width(3.6f.gridUnitsAsDp()))
                 RatingMeter(s.r, cell = 6.dp, gap = 2.dp)
                 Spacer(Modifier.width(8.dp))
-                LightText(SurfFormat.ratingWord(ratings, s.r), LightTextVariant.Detail, maxLines = 1, modifier = Modifier.weight(1f))
+                LightText(SurfFormat.ratingWord(ratings, s.r), LightTextVariant.Fine, maxLines = 1, modifier = Modifier.weight(1f))
                 DirectionArrow(s.deg)
                 Spacer(Modifier.width(5.dp))
-                LightText(SurfFormat.windLine(s), LightTextVariant.Detail, maxLines = 1)
+                LightText(SurfFormat.windLine(s), LightTextVariant.Fine, maxLines = 1)
             }
             LightText(
-                "${SurfFormat.band(s.surf)} · ${s.wind}", LightTextVariant.Fine, lighten = true, maxLines = 1,
+                "${SurfFormat.band(s.surf)} · ${s.wind}", LightTextVariant.Detail, lighten = true, maxLines = 1,
                 modifier = Modifier.padding(start = 3.6f.gridUnitsAsDp()),
             )
         }

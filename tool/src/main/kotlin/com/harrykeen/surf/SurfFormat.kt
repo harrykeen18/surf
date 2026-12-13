@@ -46,7 +46,6 @@ object SurfFormat {
 
     fun dayLabel(day: FeedDay, index: Int): String = when (index) {
         0 -> "Today"
-        1 -> "Tomorrow"
         else -> "${day.dow} ${day.date.takeLast(2).trimStart('0')}"
     }
 

@@ -101,9 +101,9 @@ class SpotScreen(
             Skyline(day.sessionRatings(), faint = faint)
             Spacer(Modifier.width(10.dp))
             Column(Modifier.weight(1f)) {
-                LightText(SurfFormat.ratingWord(ratings, day.r), LightTextVariant.Detail, lighten = faint, maxLines = 1)
+                LightText(SurfFormat.ratingWord(ratings, day.r), LightTextVariant.Fine, lighten = faint, maxLines = 1)
                 day.ens?.let {
-                    LightText("${(it.fair * 100).toInt()}% fair+", LightTextVariant.Fine, lighten = true, maxLines = 1)
+                    LightText("${(it.fair * 100).toInt()}% fair+", LightTextVariant.Detail, lighten = true, maxLines = 1)
                 }
             }
         }
