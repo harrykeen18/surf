@@ -69,7 +69,6 @@ class SurfHomeScreen(sealedActivity: SealedLightActivity) :
         val themeColors by LightThemeController.colors.collectAsState()
         val ui by viewModel.state.collectAsState()
         var page by remember { mutableIntStateOf(0) }
-        var listMode by remember { mutableStateOf(false) }
 
         LightTheme(colors = themeColors) {
             Column(
@@ -78,12 +77,8 @@ class SurfHomeScreen(sealedActivity: SealedLightActivity) :
                     .background(LightThemeTokens.colors.background),
             ) {
                 LightTopBar(
-                    leftButton = LightBarButton.LightIcon(LightIcons.SETTINGS, onClick = { openPicker() }, contentDescription = "Choose spots"),
                     center = LightTopBarCenter.Text("Surf"),
-                    rightButton = LightBarButton.LightIcon(
-                        LightIcons.REFRESH, onClick = { viewModel.refresh() },
-                        contentDescription = "Update forecast", enabled = !ui.loading,
-                    ),
+                    rightButton = LightBarButton.LightIcon(LightIcons.SETTINGS, onClick = { openPicker() }, contentDescription = "Settings"),
                 )
                 val feed = ui.feed
                 val now = Instant.now()
@@ -99,24 +94,12 @@ class SurfHomeScreen(sealedActivity: SealedLightActivity) :
                             else (ui.error ?: "No forecast yet") + "\n\nNeeds a connection the first time.",
                         )
                         spots.isEmpty() -> Message("No spots chosen. Tap the settings button to pick some.")
-                        listMode -> SpotList(spots, feed, ui, now)
                         else -> Board(
                             spots, feed, ui, now, page,
                             onPage = { by -> page = (page + by).coerceIn(0, lastPage) },
                         )
                     }
                 }
-                LightBottomBar(
-                    items = listOf(
-                        if (listMode) null else LightBarButton.Text("PREV", enabled = page > 0, onClick = { page = (page - 1).coerceAtLeast(0) }),
-                        LightBarButton.LightIcon(
-                            if (listMode) LightIcons.LARGE_LIST else LightIcons.LIST,
-                            onClick = { listMode = !listMode },
-                            contentDescription = if (listMode) "Show the board" else "Show as a list",
-                        ),
-                        if (listMode) null else LightBarButton.Text("NEXT", enabled = page < lastPage, onClick = { page = (page + 1).coerceAtMost(lastPage) }),
-                    ),
-                )
             }
         }
     }
@@ -155,21 +138,21 @@ class SurfHomeScreen(sealedActivity: SealedLightActivity) :
             // corner + sticky day header
             Row(Modifier.padding(start = u).height(u * 2), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.width(nameW)) {
-                    LightText("Sizes in ft", LightTextVariant.Detail, lighten = true, maxLines = 1)
+                    LightText("Sizes in ft", LightTextVariant.Superfine, lighten = true, maxLines = 1)
                     LightText(
                         when {
                             ui.loading -> "Updating…"
                             ui.error != null -> "Offline · " + SurfFormat.freshnessShort(feed.generated)
                             else -> SurfFormat.freshnessShort(feed.generated)
                         },
-                        LightTextVariant.Detail, lighten = true, maxLines = 1,
+                        LightTextVariant.Superfine, lighten = true, maxLines = 1,
                     )
                 }
                 Strip(viewW, shift, headerDays.size, colW) {
                     headerDays.forEachIndexed { i, d ->
                         Column(Modifier.width(colW).padding(start = u * 0.45f)) {
                             LightText(if (i == 0) "Today" else d.dow, LightTextVariant.Detail, maxLines = 1)
-                            LightText(SurfFormat.headerDate(d, i), LightTextVariant.Detail, lighten = true, maxLines = 1)
+                            LightText(SurfFormat.headerDate(d, i), LightTextVariant.Superfine, lighten = true, maxLines = 1)
                         }
                     }
                 }
@@ -237,56 +220,14 @@ class SurfHomeScreen(sealedActivity: SealedLightActivity) :
                 .padding(u * 0.15f)
                 .bestOutline(isBest)
                 .lightClickable(onClick = onClick)
-                .padding(start = u * 0.2f),
+                .padding(start = u * 0.25f),
             contentAlignment = Alignment.CenterStart,
         ) {
-            Column(verticalArrangement = Arrangement.spacedBy(u * 0.15f)) {
-                LightText(SurfFormat.boardBand(day), LightTextVariant.Fine, lighten = low, maxLines = 1)
+            Column(verticalArrangement = Arrangement.spacedBy(u * 0.25f)) {
+                LightText(SurfFormat.boardBand(day), LightTextVariant.Detail, lighten = low, maxLines = 1)
                 RatingMeter(day.r, cell = 6.dp, gap = 2.dp, faint = low)
                 LightText(SurfFormat.shortRatingWord(ratings, day.r), LightTextVariant.Superfine, lighten = true, maxLines = 1)
             }
-        }
-    }
-
-    // ------------------------------------------------------------------ list (the old home)
-
-    @Composable
-    private fun SpotList(spots: List<FeedSpot>, feed: Feed, ui: SurfUiState, now: Instant) {
-        Column(Modifier.fillMaxSize()) {
-            LightText(
-                text = when {
-                    ui.loading -> "Updating…"
-                    ui.error != null -> "Offline · " + SurfFormat.freshness(feed.generated, now)
-                    else -> SurfFormat.freshness(feed.generated, now)
-                },
-                variant = LightTextVariant.Detail, lighten = true, maxLines = 1,
-                modifier = Modifier.padding(horizontal = 1f.gridUnitsAsDp()),
-            )
-            Spacer(Modifier.height(0.4f.gridUnitsAsDp()))
-            LightScrollView(modifier = Modifier.weight(1f).fillMaxWidth()) {
-                for (spot in spots) SpotRow(spot, feed.ratings, now) { openSpot(spot, feed) }
-            }
-        }
-    }
-
-    @Composable
-    private fun SpotRow(spot: FeedSpot, ratings: List<String>, now: Instant, onClick: () -> Unit) {
-        val days = SurfFormat.upcoming(spot, now)
-        val today = days.firstOrNull()
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .lightClickable(onClick = onClick)
-                .padding(horizontal = 1f.gridUnitsAsDp(), vertical = 0.55f.gridUnitsAsDp()),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                LightText(spot.name, LightTextVariant.Copy, maxLines = 1)
-                LightText(SurfFormat.todayLine(ratings, today), LightTextVariant.Detail, maxLines = 1)
-                LightText(SurfFormat.bestLine(ratings, days), LightTextVariant.Detail, lighten = true, maxLines = 1)
-            }
-            Spacer(Modifier.width(8.dp))
-            today?.let { Skyline(it.sessionRatings(), faint = it.conf == "low") }
         }
     }
 
@@ -297,7 +238,9 @@ class SurfHomeScreen(sealedActivity: SealedLightActivity) :
     private fun openPicker() {
         val feed = viewModel.state.value.feed ?: return
         navigateTo(
-            screenFactory = { SpotPickerScreen(it, feed, viewModel.state.value.spotIds) },
+            screenFactory = {
+                SpotPickerScreen(it, feed, viewModel.state.value.spotIds, SurfFormat.freshnessShort(feed.generated)) { viewModel.refresh() }
+            },
             resultCallback = { ids -> ids?.let(viewModel::setSpots) },
         )
     }

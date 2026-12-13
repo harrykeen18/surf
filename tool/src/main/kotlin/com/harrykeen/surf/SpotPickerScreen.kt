@@ -10,6 +10,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
@@ -40,6 +42,8 @@ class SpotPickerScreen(
     sealedActivity: SealedLightActivity,
     private val feed: Feed,
     selected: List<String>,
+    private val forecastTime: String,
+    private val onRefresh: () -> Unit,
 ) : SimpleLightScreen<List<String>?>(sealedActivity) {
 
     private val initial = selected
@@ -63,6 +67,19 @@ class SpotPickerScreen(
                     modifier = Modifier.padding(bottom = 0.25f.gridUnitsAsDp()),
                 )
                 LightScrollView(modifier = Modifier.weight(1f).fillMaxWidth()) {
+                    // the forecast updates itself when opened and over an hour old; this is the manual nudge
+                    var asked by remember { mutableStateOf(false) }
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .height(2f.gridUnitsAsDp())
+                            .lightClickable(enabled = !asked) { asked = true; onRefresh() }
+                            .padding(horizontal = 1f.gridUnitsAsDp()),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        LightText("Forecast $forecastTime", LightTextVariant.Detail, lighten = true, maxLines = 1, modifier = Modifier.weight(1f))
+                        LightText(if (asked) "Updating…" else "Update now", LightTextVariant.Detail, underline = !asked, maxLines = 1)
+                    }
                     for ((country, spots) in feed.spots.groupBy { it.country }) {
                         Spacer(Modifier.height(0.5f.gridUnitsAsDp()))
                         LightText(
