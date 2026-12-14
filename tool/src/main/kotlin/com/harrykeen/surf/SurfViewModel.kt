@@ -44,7 +44,8 @@ data class SurfUiState(
     /** Every spot there is a forecast for; null until the first download. */
     val index: SpotIndex? = null,
     val spotIds: List<String> = DEFAULT_SPOTS,
-    val loading: Boolean = false,
+    /** True from the start, so a cold open says "Getting the forecast…" rather than "No forecast yet". */
+    val loading: Boolean = true,
     /** Set when the last download failed; the cached forecast (if any) is still shown. */
     val error: String? = null,
     /** The phone's position, once known. */
@@ -75,6 +76,7 @@ class SurfViewModel internal constructor(
                         location = it.location ?: if (lat != null && lon != null) lat to lon else null)
             }
             rebuild()
+            _state.update { it.copy(loading = false) }
             val age = index?.let { SurfFormat.ageHours(it.file.generated, Instant.now()) }
             val recentlyTried = System.currentTimeMillis() - lastFetchAttempt < 5 * 60_000
             if (!recentlyTried && (age == null || age > REFRESH_AFTER_HOURS)) refreshNow()

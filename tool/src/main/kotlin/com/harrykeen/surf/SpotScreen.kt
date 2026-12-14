@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -119,12 +120,13 @@ class SpotScreen(
                     .padding(horizontal = u * 0.3f),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
+                // minimum widths keep the columns lined up; a longer label or size (a bigger
+                // system font, "20–25+ ft?") pushes the rest along instead of running into it
                 LightText(SurfFormat.dayLabel(day, index), LightTextVariant.Fine, lighten = low, maxLines = 1,
-                    modifier = Modifier.width(u * 4.6f))
-                // wide enough for "20–25+ ft?" with a clear gap before the meter
+                    modifier = Modifier.widthIn(min = u * 4.6f).padding(end = u * 0.3f))
                 LightText(SurfFormat.band(day) + SurfFormat.unsure(day), LightTextVariant.Fine, lighten = low, maxLines = 1,
-                    modifier = Modifier.width(u * 5.9f))
-                Box(Modifier.width(u * 3.75f)) { RatingMeter(day.r, cell = 6.dp, gap = 2.dp, faint = low) }
+                    modifier = Modifier.widthIn(min = u * 6.1f).padding(end = u * 0.3f))
+                Box(Modifier.widthIn(min = u * 3.75f)) { RatingMeter(day.r, cell = 6.dp, gap = 2.dp, faint = low) }
                 LightText(SurfFormat.ratingWord(ratings, day.r), LightTextVariant.Detail, lighten = true, maxLines = 1,
                     modifier = Modifier.weight(1f))
                 Skyline(day.sessionRatings(), height = 16.dp, bar = 5.dp, gap = 2.dp, faint = low)
