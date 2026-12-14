@@ -21,6 +21,7 @@ import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.flow.StateFlow
 import com.thelightphone.sdk.SealedLightActivity
 import com.thelightphone.sdk.SimpleLightScreen
 import com.thelightphone.sdk.checkPermission
@@ -55,9 +56,8 @@ class SpotPickerScreen(
     sealedActivity: SealedLightActivity,
     private val index: SpotIndex,
     selected: List<String>,
-    private val forecastTime: String,
-    private val runs: String,
-    private val attribution: String,
+    /** The board's state, live, so the footer follows a download as it happens. */
+    private val ui: StateFlow<SurfUiState>,
     private val knownLocation: Pair<Double, Double>?,
     private val onLocation: (Double, Double) -> Unit,
     private val onRefresh: () -> Unit,
@@ -143,20 +143,32 @@ class SpotPickerScreen(
                     }
                     Spacer(Modifier.height(1f.gridUnitsAsDp()))
                     // the forecast updates itself when opened and over an hour old; this is the manual nudge
-                    var asked by remember { mutableStateOf(false) }
+                    val state by ui.collectAsState()
+                    val header = state.index?.file ?: index.file
+                    val generated = state.feed?.generated ?: header.generated
                     Row(
                         Modifier
                             .fillMaxWidth()
                             .height(2f.gridUnitsAsDp())
-                            .lightClickable(enabled = !asked) { asked = true; onRefresh() }
+                            .lightClickable(enabled = !state.loading) { onRefresh() }
                             .padding(horizontal = 1f.gridUnitsAsDp()),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        LightText("Forecast $forecastTime", LightTextVariant.Detail, lighten = true, maxLines = 1, modifier = Modifier.weight(1f))
-                        LightText(if (asked) "Updating…" else "Update now", LightTextVariant.Detail, underline = !asked, maxLines = 1)
+                        LightText(
+                            if (state.error != null && !state.loading) "Couldn't update" else "Forecast ${SurfFormat.freshnessShort(generated)}",
+                            LightTextVariant.Detail, lighten = true, maxLines = 1, modifier = Modifier.weight(1f),
+                        )
+                        LightText(
+                            when {
+                                state.loading -> "Updating…"
+                                state.error != null -> "Try again"
+                                else -> "Update now"
+                            },
+                            LightTextVariant.Detail, underline = !state.loading, maxLines = 1,
+                        )
                     }
                     LightText(
-                        ABOUT + "\n\nModel runs: " + runs + "\n\n" + attribution,
+                        ABOUT + "\n\nModel runs: " + header.runs + "\n\n" + header.attribution,
                         LightTextVariant.Detail, lighten = true,
                         modifier = Modifier.padding(horizontal = 1f.gridUnitsAsDp(), vertical = 0.5f.gridUnitsAsDp()),
                     )

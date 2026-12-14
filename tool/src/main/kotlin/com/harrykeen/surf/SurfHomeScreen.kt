@@ -248,8 +248,7 @@ class SurfHomeScreen(sealedActivity: SealedLightActivity) :
             screenFactory = {
                 SpotPickerScreen(
                     it, index, ui.spotIds,
-                    forecastTime = SurfFormat.freshnessShort(ui.feed?.generated ?: index.file.generated),
-                    runs = index.file.runs, attribution = index.file.attribution,
+                    ui = viewModel.state,
                     knownLocation = ui.location, onLocation = viewModel::onLocation, onRefresh = viewModel::refresh,
                 )
             },
