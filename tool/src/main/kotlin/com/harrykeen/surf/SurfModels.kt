@@ -96,3 +96,55 @@ val DEFAULT_RATINGS = listOf("very poor", "poor", "poor to fair", "fair", "fair 
 /** Rating at which a day counts as worth going: "fair". */
 const val FAIR = 3
 const val MAX_RATING = 6
+
+/**
+ * Every spot the forecast covers (`index.json`, schema v2), to browse and pick
+ * from; each spot's forecast is its own small file, fetched only when shown.
+ * The spots arrive as compact rows, in [fields] order.
+ */
+@Serializable
+data class SpotIndexFile(
+    val v: Int = 2,
+    val generated: String,
+    val runs: String = "",
+    val ratings: List<String> = DEFAULT_RATINGS,
+    val attribution: String = "",
+    val fields: List<String> = emptyList(),
+    val spots: List<JsonArray> = emptyList(),
+)
+
+/** One spot in the index: enough to find it, not its forecast. */
+data class IndexSpot(
+    val id: String,
+    val name: String,
+    val region: String,
+    val country: String,
+    val latitude: Double,
+    val longitude: Double,
+    /** Hand-tuned and calibrated, rather than generated from the coastline. */
+    val tuned: Boolean,
+)
+
+class SpotIndex(val file: SpotIndexFile, val spots: List<IndexSpot>) {
+    private val byId = spots.associateBy { it.id }
+    operator fun get(id: String): IndexSpot? = byId[id]
+}
+
+/** A spot's own forecast file (`s/<id>.json`): the spot as in the v1 feed, plus when it was made. */
+@Serializable
+data class SpotFile(
+    val id: String,
+    val name: String,
+    val region: String = "",
+    val country: String = "",
+    val tz: String = "UTC",
+    val kind: String = "",
+    val facing: Int = 0,
+    val notes: String = "",
+    val days: List<FeedDay> = emptyList(),
+    val hours: List<List<Double>> = emptyList(),
+    val generated: String = "",
+    val runs: String = "",
+) {
+    fun toFeedSpot() = FeedSpot(id, name, region, country, tz, kind, facing, notes, days, hours)
+}

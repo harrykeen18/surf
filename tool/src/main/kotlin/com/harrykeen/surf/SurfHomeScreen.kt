@@ -94,6 +94,8 @@ class SurfHomeScreen(sealedActivity: SealedLightActivity) :
                             if (ui.loading) "Getting the forecast…"
                             else (ui.error ?: "No forecast yet") + "\n\nNeeds a connection the first time.",
                         )
+                        spots.isEmpty() && ui.spotIds.isNotEmpty() && ui.loading -> Message("Getting the forecast…")
+                        spots.isEmpty() && ui.spotIds.isNotEmpty() -> Message((ui.error ?: "No forecast for these spots yet") + "\n\nTap ••• to change spots.")
                         spots.isEmpty() -> Message("No spots chosen. Tap ••• to pick some.")
                         else -> Board(
                             spots, feed, ui, now, page,
@@ -237,10 +239,16 @@ class SurfHomeScreen(sealedActivity: SealedLightActivity) :
     }
 
     private fun openPicker() {
-        val feed = viewModel.state.value.feed ?: return
+        val ui = viewModel.state.value
+        val index = ui.index ?: return viewModel.refresh() // nothing to choose from until the list of spots arrives
         navigateTo(
             screenFactory = {
-                SpotPickerScreen(it, feed, viewModel.state.value.spotIds, SurfFormat.freshnessShort(feed.generated)) { viewModel.refresh() }
+                SpotPickerScreen(
+                    it, index, ui.spotIds,
+                    forecastTime = SurfFormat.freshnessShort(ui.feed?.generated ?: index.file.generated),
+                    runs = index.file.runs, attribution = index.file.attribution,
+                    knownLocation = ui.location, onLocation = viewModel::onLocation, onRefresh = viewModel::refresh,
+                )
             },
             resultCallback = { ids -> ids?.let(viewModel::setSpots) },
         )
