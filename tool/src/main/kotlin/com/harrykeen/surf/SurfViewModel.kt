@@ -63,11 +63,19 @@ class SurfViewModel internal constructor(
     private var lastFetchAttempt = 0L
     private val fetching = Mutex()
 
+    /**
+     * The saved choice is read once, on the first show. After that the state is the
+     * truth: coming back from the picker, the show runs before (or while) the new
+     * choice is saved, and re-reading would put the old spots back for one visit.
+     */
+    private var restored = false
+
     override fun onScreenShow(screen: SimpleLightScreen<Unit>) {
         super.onScreenShow(screen)
         viewModelScope.launch(Dispatchers.IO) {
             val prefs = dataStore.data.first()
-            val ids = prefs[SurfPreferences.SPOTS]?.split(',')?.filter { it.isNotBlank() }
+            val ids = if (restored) null else prefs[SurfPreferences.SPOTS]?.split(',')?.filter { it.isNotBlank() }
+            restored = true
             val lat = prefs[SurfPreferences.LAST_LATITUDE]
             val lon = prefs[SurfPreferences.LAST_LONGITUDE]
             val index = _state.value.index ?: repo.cachedIndex()
