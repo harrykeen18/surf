@@ -49,9 +49,10 @@ object SurfFormat {
     }
 
     /** Rating words short enough for a 4-unit board cell. */
+    /** The rating word for a board cell: the in-between ratings shortened to fit a day column. */
     fun shortRatingWord(ratings: List<String>, r: Int): String = when (val w = ratingWord(ratings, r)) {
-        "poor to fair" -> "poor–fair"
-        "fair to good" -> "fair–good"
+        "poor to fair" -> "poor+"
+        "fair to good" -> "fair+"
         else -> w
     }
 

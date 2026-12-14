@@ -101,8 +101,8 @@ class SurfFormatTest {
 
     @Test
     fun shortRatingWords() {
-        assertEquals("poor–fair", SurfFormat.shortRatingWord(DEFAULT_RATINGS, 2))
-        assertEquals("fair–good", SurfFormat.shortRatingWord(DEFAULT_RATINGS, 4))
+        assertEquals("poor+", SurfFormat.shortRatingWord(DEFAULT_RATINGS, 2))
+        assertEquals("fair+", SurfFormat.shortRatingWord(DEFAULT_RATINGS, 4))
         assertEquals("very poor", SurfFormat.shortRatingWord(DEFAULT_RATINGS, 0))
         assertEquals("epic", SurfFormat.shortRatingWord(DEFAULT_RATINGS, 6))
     }

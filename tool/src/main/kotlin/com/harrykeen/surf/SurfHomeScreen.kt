@@ -118,9 +118,11 @@ class SurfHomeScreen(sealedActivity: SealedLightActivity) :
 
     @Composable
     private fun Board(spots: List<FeedSpot>, feed: Feed, ui: SurfUiState, now: Instant, page: Int, onPage: (Int) -> Unit) {
+        // Sized on the phone itself: LightOS scales text with screen height, the grid with
+        // width, so an emulator with Android's bars shows text ~18% smaller than the LP3 does.
         val u = 1f.gridUnitsAsDp()
-        val colW = u * 4
-        val nameW = u * 6
+        val colW = u * 4.3f
+        val nameW = u * 6.5f
         val viewW = u * 18
         val headerDays = SurfFormat.upcoming(spots.first(), now)
         val shift by animateDpAsState(targetValue = -colW * (page * PAGE_DAYS), label = "board-page")
@@ -139,7 +141,7 @@ class SurfHomeScreen(sealedActivity: SealedLightActivity) :
                 },
         ) {
             // corner + sticky day header
-            Row(Modifier.padding(start = u).height(u * 2), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.padding(start = u).height(u * 2.6f), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.width(nameW)) {
                     LightText("Sizes in ft", LightTextVariant.Superfine, lighten = true, maxLines = 1)
                     LightText(
@@ -166,7 +168,7 @@ class SurfHomeScreen(sealedActivity: SealedLightActivity) :
                 for (spot in spots) {
                     val days = SurfFormat.upcoming(spot, now)
                     val best = SurfFormat.bestDay(days)
-                    Row(Modifier.padding(start = u).height(u * 4), verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.padding(start = u).height(u * 4.6f), verticalAlignment = Alignment.CenterVertically) {
                         Box(
                             Modifier.width(nameW).fillMaxHeight().lightClickable { openSpot(spot, feed) }.padding(end = u * 0.5f),
                             contentAlignment = Alignment.CenterStart,
@@ -219,7 +221,8 @@ class SurfHomeScreen(sealedActivity: SealedLightActivity) :
         val low = day.conf == "low"
         Box(
             Modifier
-                .size(size)
+                .width(size)
+                .fillMaxHeight()
                 .padding(u * 0.15f)
                 .bestOutline(isBest)
                 .lightClickable(onClick = onClick)

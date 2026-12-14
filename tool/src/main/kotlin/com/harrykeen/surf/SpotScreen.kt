@@ -123,9 +123,9 @@ class SpotScreen(
                 // minimum widths keep the columns lined up; a longer label or size (a bigger
                 // system font, "20–25+ ft?") pushes the rest along instead of running into it
                 LightText(SurfFormat.dayLabel(day, index), LightTextVariant.Fine, lighten = low, maxLines = 1,
-                    modifier = Modifier.widthIn(min = u * 4.6f).padding(end = u * 0.3f))
+                    modifier = Modifier.widthIn(min = u * 5.1f).padding(end = u * 0.3f))
                 LightText(SurfFormat.band(day) + SurfFormat.unsure(day), LightTextVariant.Fine, lighten = low, maxLines = 1,
-                    modifier = Modifier.widthIn(min = u * 6.1f).padding(end = u * 0.3f))
+                    modifier = Modifier.widthIn(min = u * 6.9f).padding(end = u * 0.3f))
                 Box(Modifier.widthIn(min = u * 3.75f)) { RatingMeter(day.r, cell = 6.dp, gap = 2.dp, faint = low) }
                 LightText(SurfFormat.ratingWord(ratings, day.r), LightTextVariant.Detail, lighten = true, maxLines = 1,
                     modifier = Modifier.weight(1f))

@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -76,7 +77,7 @@ class DayScreen(
                         DayContent(day)
                     }
                 }
-                // name the day each button goes to: "‹ MON 14" / "WED 16 ›"
+                // name the day each button goes to: "‹ MON" / "WED ›" (the date wouldn't fit on the LP3)
                 LightBottomBar(
                     items = listOf(
                         days.getOrNull(index - 1)?.let { LightBarButton.Text("‹ " + shortDay(it), onClick = { move(-1) }) },
@@ -121,7 +122,7 @@ class DayScreen(
                     .bestOutline(s === bestSession)
                     .padding(horizontal = u * 0.3f, vertical = u * 0.2f),
             ) {
-                LightText(s.n, LightTextVariant.Copy, maxLines = 1, modifier = Modifier.width(u * 3.6f))
+                LightText(s.n, LightTextVariant.Copy, maxLines = 1, modifier = Modifier.widthIn(min = u * 4.6f).padding(end = u * 0.3f))
                 Column(Modifier.weight(1f)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         RatingMeter(s.r, cell = 6.dp, gap = 2.dp)
@@ -177,4 +178,4 @@ class DayScreen(
 private const val SWIPE_PX = 80f
 
 /** "MON 14", for the bottom-bar buttons. */
-private fun shortDay(day: FeedDay): String = "${day.dow.uppercase()} ${day.date.takeLast(2).trimStart('0')}"
+private fun shortDay(day: FeedDay): String = day.dow.uppercase()
